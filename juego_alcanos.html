@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nomenclatura de Alcanos C1-C20</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #eef2f3;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .game-card {
+            background: white;
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            text-align: center;
+            max-width: 600px;
+            width: 100%;
+        }
+        h1 { color: #2c3e50; font-size: 1.8rem; margin: 0; }
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #555;
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 10px;
+        }
+        .score { color: #27ae60; }
+        .lives { color: #e74c3c; }
+
+        .molecule-box {
+            margin: 30px 0;
+            padding: 20px;
+            background: #e0f7fa;
+            border-radius: 15px;
+            border: 2px solid #00acc1;
+        }
+        
+        .formula {
+            font-size: 3rem;
+            font-weight: 800;
+            color: #006064;
+            letter-spacing: 2px;
+        }
+        
+        .visual-chain {
+            margin-top: 10px;
+            font-size: 0.9rem;
+            color: #00838f;
+            word-break: break-all;
+            line-height: 1.4;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        button {
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            background-color: #34495e;
+            color: white;
+            transition: all 0.2s;
+            font-weight: bold;
+        }
+
+        button:hover { background-color: #2c3e50; transform: translateY(-2px); }
+        button:active { transform: scale(0.98); }
+        
+        button.correct { background-color: #2ecc71 !important; }
+        button.wrong { background-color: #e74c3c !important; }
+
+        #feedback {
+            min-height: 30px;
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        /* Estilo para game over */
+        .hidden { display: none; }
+        .restart-btn {
+            background-color: #f39c12;
+            width: 100%;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-card" id="game-screen">
+    <h1>Maestro de Alcanos</h1>
+    <p style="color:#7f8c8d; margin-top:5px;">Identifica el nombre según el número de carbonos</p>
+    
+    <div class="stats">
+        <span class="score">Puntos: <span id="score">0</span></span>
+        <span class="lives">vidas: <span id="lives">❤️❤️❤️</span></span>
+    </div>
+
+    <div class="molecule-box">
+        <div class="formula" id="formula-display">C₅H₁₂</div>
+        <div class="visual-chain" id="chain-display">CH₃-CH₂-CH₂-CH₂-CH₃</div>
+    </div>
+
+    <div id="feedback"></div>
+
+    <div class="options-grid" id="options-container">
+        </div>
+</div>
+
+<div class="game-card hidden" id="game-over-screen">
+    <h1 style="color:#c0392b">¡Juego Terminado!</h1>
+    <p>Te has quedado sin vidas.</p>
+    <div class="formula" style="margin: 30px 0; color: #333;" id="final-score">0</div>
+    <p>Puntos Totales</p>
+    <button class="restart-btn" onclick="restartGame()">Jugar de nuevo</button>
+</div>
+
+<script>
+    // Base de datos de Alcanos C1 - C20
+    const alkanes = [
+        { n: 1, name: "Metano", formula: "CH₄" },
+        { n: 2, name: "Etano", formula: "C₂H₆" },
+        { n: 3, name: "Propano", formula: "C₃H₈" },
+        { n: 4, name: "Butano", formula: "C₄H₁₀" },
+        { n: 5, name: "Pentano", formula: "C₅H₁₂" },
+        { n: 6, name: "Hexano", formula: "C₆H₁₄" },
+        { n: 7, name: "Heptano", formula: "C₇H₁₆" },
+        { n: 8, name: "Octano", formula: "C₈H₁₈" },
+        { n: 9, name: "Nonano", formula: "C₉H₂₀" },
+        { n: 10, name: "Decano", formula: "C₁₀H₂₂" },
+        { n: 11, name: "Undecano", formula: "C₁₁H₂₄" },
+        { n: 12, name: "Dodecano", formula: "C₁₂H₂₆" },
+        { n: 13, name: "Tridecano", formula: "C₁₃H₂₈" },
+        { n: 14, name: "Tetradecano", formula: "C₁₄H₃₀" },
+        { n: 15, name: "Pentadecano", formula: "C₁₅H₃₂" },
+        { n: 16, name: "Hexadecano", formula: "C₁₆H₃₄" },
+        { n: 17, name: "Heptadecano", formula: "C₁₇H₃₆" },
+        { n: 18, name: "Octadecano", formula: "C₁₈H₃₈" },
+        { n: 19, name: "Nonadecano", formula: "C₁₉H₄₀" },
+        { n: 20, name: "Eicosano", formula: "C₂₀H₄₂" }
+    ];
+
+    let score = 0;
+    let lives = 3;
+    let currentAlkane = null;
+    let isProcessing = false;
+
+    function generateVisualChain(n) {
+        if (n === 1) return "H - C - H";
+        // Para cadenas largas, mostramos una versión resumida visualmente
+        if (n > 8) return `CH₃ - (CH₂)${n-2} - CH₃`;
+        
+        let chain = "CH₃";
+        for(let i=0; i<n-2; i++) {
+            chain += "-CH₂";
+        }
+        chain += "-CH₃";
+        return chain;
+    }
+
+    function shuffle(array) {
+        return array.sort(() => Math.random() - 0.5);
+    }
+
+    function loadLevel() {
+        isProcessing = false;
+        document.getElementById('feedback').innerText = "";
+        
+        // Seleccionar alcano al azar
+        const index = Math.floor(Math.random() * alkanes.length);
+        currentAlkane = alkanes[index];
+
+        // Mostrar datos
+        document.getElementById('formula-display').innerText = currentAlkane.formula;
+        document.getElementById('chain-display').innerText = generateVisualChain(currentAlkane.n);
+
+        // Generar opciones (1 correcta + 3 incorrectas)
+        let options = [currentAlkane.name];
+        while(options.length < 4) {
+            let randomWrong = alkanes[Math.floor(Math.random() * alkanes.length)].name;
+            if(!options.includes(randomWrong)) {
+                options.push(randomWrong);
+            }
+        }
+        
+        options = shuffle(options);
+
+        // Renderizar botones
+        const container = document.getElementById('options-container');
+        container.innerHTML = "";
+        options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(opt, btn);
+            container.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selectedName, btnElement) {
+        if(isProcessing) return;
+        isProcessing = true;
+
+        const feedback = document.getElementById('feedback');
+
+        if(selectedName === currentAlkane.name) {
+            // Correcto
+            btnElement.classList.add('correct');
+            score += 10;
+            document.getElementById('score').innerText = score;
+            feedback.innerText = "¡Correcto!";
+            feedback.style.color = "#27ae60";
+            setTimeout(loadLevel, 1000);
+        } else {
+            // Incorrecto
+            btnElement.classList.add('wrong');
+            lives--;
+            updateLives();
+            feedback.innerText = `Incorrecto. Era ${currentAlkane.name}`;
+            feedback.style.color = "#c0392b";
+            
+            if(lives === 0) {
+                setTimeout(gameOver, 1500);
+            } else {
+                setTimeout(loadLevel, 1500);
+            }
+        }
+    }
+
+    function updateLives() {
+        let hearts = "";
+        for(let i=0; i<lives; i++) hearts += "❤️";
+        document.getElementById('lives').innerText = hearts;
+    }
+
+    function gameOver() {
+        document.getElementById('game-screen').classList.add('hidden');
+        document.getElementById('game-over-screen').classList.remove('hidden');
+        document.getElementById('final-score').innerText = score;
+    }
+
+    function restartGame() {
+        score = 0;
+        lives = 3;
+        document.getElementById('score').innerText = score;
+        updateLives();
+        document.getElementById('game-screen').classList.remove('hidden');
+        document.getElementById('game-over-screen').classList.add('hidden');
+        loadLevel();
+    }
+
+    // Iniciar
+    loadLevel();
+
+</script>
+
+</body>
+</html>
